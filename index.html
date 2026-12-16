@@ -71,8 +71,11 @@ async function carregarSorteio() {
     if (vistos && window.self === window.top) b.filter(x => !vistos.has(x.id)).forEach(x => festa(x.nome + ' gritou BINGO!'));
     vistos = new Set(b.map(x => x.id));
     if (cartela) {
-      const meu = await api('bingo_cartelas?id=eq.' + cartela.id + '&select=numeros,marcados');
-      if (meu[0] && meu[0].numeros.join() !== cartela.numeros.join()) { cartela.numeros = meu[0].numeros; cartela.marcados = meu[0].marcados; render(); }
+      const meu = await api('bingo_cartelas?id=eq.' + cartela.id + '&select=numeros,marcados,bingo');
+      if (sorteados.length === 0) cartela.marcados = [];
+      if (meu[0] && (meu[0].numeros.join() !== cartela.numeros.join() || meu[0].bingo !== cartela.bingo || (sorteados.length === 0 && meu[0].marcados.length === 0))) {
+        cartela.numeros = meu[0].numeros; cartela.marcados = meu[0].marcados; cartela.bingo = meu[0].bingo; render();
+      }
     }
   } catch (e) { console.error(e); }
 }
