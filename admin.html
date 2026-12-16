@@ -1,0 +1,58 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bingo Admin</title><link rel="stylesheet" href="style.css"></head><body><div class="box">
+<h1>Bingo — Organizadora</h1>
+<div class="last" id="ult">—</div>
+<button id="btnSortear">Sortear número</button>
+<p class="muted">Ou digite um número sorteado na mão:</p>
+<div style="display:flex;gap:8px"><input id="manual" type="number" min="1"><button id="btnManual" style="width:auto;margin:0">Lançar</button></div>
+<h3>Sorteados (<span id="qtd">0</span>)</h3>
+<div class="balls" id="painel"></div>
+<h3>Cartelas</h3>
+<div id="lista"></div>
+<button id="btnZerar" style="background:#6b7280;margin-top:24px">Zerar sorteio (nova rodada)</button>
+<button id="btnApagar" style="background:#991b1b">Apagar TODAS as cartelas</button>
+</div>
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let sorteados = [];
+async function lancar(n) {
+  if (!n || n < 1 || n > MAX_NUM) return alert('Número inválido (1 a ' + MAX_NUM + ')');
+  if (sorteados.includes(n)) return alert(n + ' já saiu');
+  await api('bingo_sorteio', { method: 'POST', body: { numero: n }, prefer: 'return=minimal' });
+  await atualizar();
+}
+$('btnSortear').onclick = () => {
+  const resto = Array.from({length: MAX_NUM}, (_, i) => i + 1).filter(n => !sorteados.includes(n));
+  if (!resto.length) return alert('Todos sorteados');
+  lancar(resto[Math.floor(Math.random() * resto.length)]);
+};
+$('btnManual').onclick = () => { lancar(parseInt($('manual').value)); $('manual').value = ''; };
+$('btnZerar').onclick = async () => {
+  if (!confirm('Zerar números sorteados e marcações?')) return;
+  await api('bingo_sorteio?numero=gt.0', { method: 'DELETE', prefer: 'return=minimal' });
+  await api('bingo_cartelas?id=gt.0', { method: 'PATCH', body: { marcados: [], bingo: false }, prefer: 'return=minimal' });
+  atualizar();
+};
+$('btnApagar').onclick = async () => {
+  if (!confirm('Apagar todas as cartelas? As meninas vão precisar pegar novas.')) return;
+  await api('bingo_cartelas?id=gt.0', { method: 'DELETE', prefer: 'return=minimal' });
+  atualizar();
+};
+async function atualizar() {
+  const s = await api('bingo_sorteio?select=numero&order=created_at.asc');
+  sorteados = s.map(x => x.numero);
+  $('ult').textContent = sorteados.at(-1) ?? '—';
+  $('qtd').textContent = sorteados.length;
+  $('painel').innerHTML = Array.from({length: MAX_NUM}, (_, i) => i + 1)
+    .map(n => `<div class="ball ${sorteados.includes(n) ? 'on' : ''}">${n}</div>`).join('');
+  const c = await api('bingo_cartelas?select=*&order=id.asc');
+  c.forEach(x => x.acertos = x.numeros.filter(n => sorteados.includes(n)).length);
+  c.sort((a, b) => b.bingo - a.bingo || b.acertos - a.acertos);
+  $('lista').innerHTML = c.map(x => {
+    const cheia = x.acertos === 24;
+    return `<div class="row ${cheia || x.bingo ? 'win' : ''}"><span>#${x.id} ${x.nome} ${x.bingo ? '🔔 GRITOU BINGO' : ''}</span><span>${x.acertos}/24 ${cheia ? '✅ CHEIA' : ''}</span></div>`;
+  }).join('') || '<p class="muted">Nenhuma cartela ainda</p>';
+}
+atualizar(); setInterval(atualizar, 4000);
+</script></body></html>

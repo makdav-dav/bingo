@@ -1,0 +1,20 @@
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#fdf2f8;color:#3b0a2a;padding:16px}
+h1{text-align:center;color:#be185d;margin:8px 0 16px}
+.box{max-width:480px;margin:0 auto}
+input,button{font-size:18px;padding:12px;border-radius:10px;border:2px solid #f9a8d4;width:100%}
+button{background:#db2777;color:#fff;border:none;font-weight:700;cursor:pointer;margin-top:8px}
+button:disabled{opacity:.5}
+.card{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0}
+.head{text-align:center;font-weight:900;font-size:24px;color:#be185d}
+.cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#fff;border:2px solid #f9a8d4;border-radius:10px;font-size:22px;font-weight:700;cursor:pointer;user-select:none;position:relative}
+.cell.free{background:#fbcfe8;font-size:14px}
+.cell.mark{background:#db2777;color:#fff;border-color:#9d174d}
+.cell.drawn:not(.mark){border-color:#16a34a;box-shadow:0 0 0 2px #16a34a inset}
+.balls{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.ball{width:34px;height:34px;border-radius:50%;background:#fff;border:2px solid #f9a8d4;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+.ball.on{background:#db2777;color:#fff;border-color:#9d174d}
+.last{font-size:64px;text-align:center;font-weight:900;color:#be185d}
+.muted{color:#9d4b77;font-size:14px;text-align:center}
+.row{display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid #f9a8d4}
+.win{background:#bbf7d0;font-weight:700}
