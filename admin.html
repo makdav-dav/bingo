@@ -2,11 +2,14 @@
 <title>Bingo Admin</title><link rel="stylesheet" href="style.css"></head><body><div class="box">
 <h1>Bingo — Organizadora</h1>
 <div class="last" id="ult">—</div>
-<button id="btnSortear">Sortear número</button>
-<p class="muted">Ou digite um número sorteado na mão:</p>
-<div style="display:flex;gap:8px"><input id="manual" type="number" min="1"><button id="btnManual" style="width:auto;margin:0">Lançar</button></div>
+<div style="display:flex;gap:8px"><input id="manual" type="number" inputmode="numeric" min="1" placeholder="Número que saiu" style="font-size:24px"><button id="btnManual" style="width:auto;margin:0;padding:12px 20px">Lançar</button></div>
+<button id="btnDesfazer" style="background:#f59e0b">↩ Desfazer último lançamento</button>
+<button id="btnSortear" style="background:#fff;color:#db2777;border:2px solid #db2777">Sortear aleatório (backup)</button>
 <h3>Sorteados (<span id="qtd">0</span>)</h3>
+<p class="muted">Toque numa bolinha rosa para remover aquele número.</p>
 <div class="balls" id="painel"></div>
+<h3>Minha cartela</h3>
+<iframe src="index.html" style="width:100%;height:900px;border:2px solid #f9a8d4;border-radius:12px;background:#fdf2f8"></iframe>
 <h3>Cartelas</h3>
 <div id="lista"></div>
 <button id="btnZerar" style="background:#6b7280;margin-top:24px">Zerar sorteio (nova rodada)</button>
@@ -27,7 +30,15 @@ $('btnSortear').onclick = () => {
   if (!resto.length) return alert('Todos sorteados');
   lancar(resto[Math.floor(Math.random() * resto.length)]);
 };
-$('btnManual').onclick = () => { lancar(parseInt($('manual').value)); $('manual').value = ''; };
+$('btnManual').onclick = () => { lancar(parseInt($('manual').value)); $('manual').value = ''; $('manual').focus(); };
+$('manual').onkeydown = e => { if (e.key === 'Enter') $('btnManual').click(); };
+async function remover(n) {
+  if (!confirm('Remover o número ' + n + '?')) return;
+  await api('bingo_sorteio?numero=eq.' + n, { method: 'DELETE', prefer: 'return=minimal' });
+  atualizar();
+}
+$('btnDesfazer').onclick = () => { if (sorteados.length) remover(sorteados.at(-1)); else alert('Nada para desfazer'); };
+$('painel').onclick = e => { const b = e.target.closest('.ball.on'); if (b) remover(parseInt(b.textContent)); };
 $('btnZerar').onclick = async () => {
   if (!confirm('Zerar números sorteados e marcações?')) return;
   await api('bingo_sorteio?numero=gt.0', { method: 'DELETE', prefer: 'return=minimal' });
