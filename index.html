@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bingo</title><link rel="stylesheet" href="style.css"></head><body><div class="box">
+<title>Bingo</title><link rel="stylesheet" href="style.css?v=1797462512"></head><body><div class="box">
 <h1>🎉 BINGO 🎉</h1>
 <div id="entrar">
   <input id="nome" placeholder="Seu nome" autocomplete="off">
@@ -11,13 +11,13 @@
   <div class="aviso" id="rodada" hidden><b>Nova rodada!</b> Quer manter esta cartela ou gerar uma nova?<div class="muted" id="rodadaInfo"></div>
     <div class="btns"><button id="btnManter" style="background:#fff;color:#db2777;border:2px solid #db2777">Manter</button><button id="btnNova">Gerar nova</button></div></div>
   <div class="card" id="card"></div>
-  <div class="muted">Toque nos números para marcar. Borda verde = já sorteado.</div>
+  <div class="muted">Toque nos números que já saíram (borda verde) para marcar.</div>
   <button id="btnBingo">BINGO!</button>
   <h3 style="text-align:center">Números sorteados (<span id="qtdS">0</span>)</h3>
   <div class="balls" id="sorteados"></div>
   <p class="muted"><a href="#" id="sair">trocar de cartela</a></p>
 </div></div>
-<script src="config.js"></script>
+<script src="config.js?v=1797462512"></script>
 <script>
 const $ = id => document.getElementById(id);
 let cartela = null, sorteados = [], qtd = 24, manteve = false, vistos = null;
@@ -46,6 +46,7 @@ function render() {
 }
 async function toggle(n) {
   const m = cartela.marcados;
+  if (!m.includes(n) && !sorteados.includes(n)) { const c = [...document.querySelectorAll(".cell")].find(e => e.textContent == n); if (c) { c.classList.add("nao"); setTimeout(() => c.classList.remove("nao"), 500); } return; }
   cartela.marcados = m.includes(n) ? m.filter(x => x !== n) : [...m, n];
   render();
   api('bingo_cartelas?id=eq.' + cartela.id, { method: 'PATCH', body: { marcados: cartela.marcados }, prefer: 'return=minimal' }).catch(e => console.error(e));

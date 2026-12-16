@@ -35,3 +35,5 @@ button:disabled{opacity:.5}
 .topo-num.novo{animation:pop .6s}
 .topo-rec{font-size:14px;opacity:.9;min-height:18px}
 @keyframes pop{0%{transform:scale(.3)}60%{transform:scale(1.4)}100%{transform:scale(1)}}
+.cell.nao{animation:nao .4s;background:#fee2e2}
+@keyframes nao{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
