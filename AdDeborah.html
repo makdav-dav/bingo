@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bingo Admin</title><link rel="stylesheet" href="style.css"></head><body><div class="box">
+<title>Bingo Admin</title><link rel="stylesheet" href="style.css"></head><body><div class="box" id="tudo" style="visibility:hidden">
 <h1>Bingo — Organizadora</h1>
 <div class="last" id="ult">—</div>
 <div style="display:flex;gap:8px"><input id="manual" type="number" inputmode="numeric" min="1" placeholder="Número que saiu" style="font-size:24px"><button id="btnManual" style="width:auto;margin:0;padding:12px 20px">Lançar</button></div>
@@ -21,6 +21,18 @@
 <script src="config.js"></script>
 <script>
 const $ = id => document.getElementById(id);
+const SENHA_HASH = '4a5e91b207728b45f68bc788ad4b5bac98aed50608f40ad8ff3ce6f57d6e42b2';
+async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+async function login() {
+  let ok = false; try { ok = localStorage.getItem('bingo_adm') === SENHA_HASH; } catch {}
+  while (!ok) {
+    const s = prompt('Senha da organizadora:'); if (s === null) { location.href = 'index.html'; return false; }
+    ok = (await sha(s)) === SENHA_HASH; if (!ok) alert('Senha errada');
+  }
+  try { localStorage.setItem('bingo_adm', SENHA_HASH); } catch {}
+  $('tudo').style.visibility = 'visible'; return true;
+}
+let vistos = null;
 let sorteados = [];
 async function lancar(n) {
   if (!n || n < 1 || n > MAX_NUM) return alert('Número inválido (1 a ' + MAX_NUM + ')');
@@ -62,6 +74,9 @@ async function atualizar() {
     .map(n => `<div class="ball ${sorteados.includes(n) ? 'on' : ''}">${n}</div>`).join('');
   const c = await api('bingo_cartelas?select=*&order=id.asc');
   c.forEach(x => x.acertos = x.numeros.filter(n => sorteados.includes(n)).length);
+  const gr = c.filter(x => x.bingo);
+  if (vistos) gr.filter(x => !vistos.has(x.id)).forEach(x => festa(x.nome + ' gritou BINGO!'));
+  vistos = new Set(gr.map(x => x.id));
   c.sort((a, b) => b.bingo - a.bingo || b.acertos - a.acertos);
   $('lista').innerHTML = c.map(x => {
     const tot = x.numeros.length, cheia = x.acertos === tot;
@@ -71,9 +86,26 @@ async function atualizar() {
 $('btnQtd').onclick = async () => {
   const q = parseInt($('qtd').value);
   if (!q || q < 1 || q > MAX_NUM) return alert('Entre 1 e ' + MAX_NUM);
-  await api('bingo_config', { method: 'POST', body: { id: 1, qtd: q }, prefer: 'resolution=merge-duplicates,return=minimal' });
-  alert('Salvo: ' + q + ' números por cartela');
+  if (!confirm('Mudar para ' + q + ' números? TODAS as cartelas serão ajustadas agora.')) return;
+  $('btnQtd').disabled = true;
+  try {
+    await api('bingo_config', { method: 'POST', body: { id: 1, qtd: q }, prefer: 'resolution=merge-duplicates,return=minimal' });
+    const cs = await api('bingo_cartelas?select=id,numeros,marcados');
+    await Promise.all(cs.map(c => {
+      let nums = [...c.numeros];
+      const emb = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      if (nums.length < q) nums = nums.concat(emb(Array.from({length: MAX_NUM}, (_, i) => i + 1).filter(n => !nums.includes(n))).slice(0, q - nums.length));
+      else if (nums.length > q) nums = emb(nums).slice(0, q);
+      nums.sort((a, b) => a - b);
+      return api('bingo_cartelas?id=eq.' + c.id, { method: 'PATCH', body: { numeros: nums, marcados: c.marcados.filter(n => nums.includes(n)) }, prefer: 'return=minimal' });
+    }));
+    alert('Pronto: ' + q + ' números em ' + cs.length + ' cartela(s)');
+    atualizar();
+  } catch (e) { alert('Erro: ' + e.message); }
+  $('btnQtd').disabled = false;
 };
-getQtd().then(q => $('qtd').value = q);
-atualizar(); setInterval(atualizar, 4000);
+login().then(ok => { if (!ok) return;
+  getQtd().then(q => $('qtd').value = q);
+  atualizar(); setInterval(atualizar, 4000);
+});
 </script></body></html>

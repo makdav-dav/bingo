@@ -21,3 +21,11 @@ button:disabled{opacity:.5}
 .aviso{background:#fff;border:2px dashed #db2777;border-radius:12px;padding:12px;margin:12px 0;text-align:center}
 .aviso .btns{display:flex;gap:8px}
 .ball.on{cursor:pointer}
+#festa{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;animation:pisca .25s infinite alternate}
+@keyframes pisca{0%{background:#db2777}33%{background:#f59e0b}66%{background:#7c3aed}100%{background:#16a34a}}
+.festa-txt{font-size:15vw;font-weight:900;color:#fff;text-align:center;text-shadow:4px 4px 0 #000;animation:treme .1s infinite}
+.festa-txt small{display:block;font-size:7vw}
+@keyframes treme{0%{transform:rotate(-4deg) scale(1)}50%{transform:rotate(4deg) scale(1.1)}100%{transform:rotate(-4deg) scale(1)}}
+.confete{position:absolute;top:-60px;animation:cai 2.5s linear infinite}
+@keyframes cai{to{transform:translateY(110vh) rotate(720deg)}}
+#btnBingo.cheia{animation:treme .2s infinite;background:#16a34a}

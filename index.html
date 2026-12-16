@@ -19,7 +19,7 @@
 <script src="config.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-let cartela = null, sorteados = [], qtd = 24, manteve = false;
+let cartela = null, sorteados = [], qtd = 24, manteve = false, vistos = null;
 function render() {
   const c = $('card'); c.innerHTML = '';
   cartela.numeros.forEach(n => {
@@ -33,6 +33,7 @@ function render() {
   $('rodadaInfo').textContent = cartela.numeros.length !== qtd ? `(Esta rodada é com ${qtd} números; sua cartela tem ${cartela.numeros.length}.)` : '';
   $('quem').textContent = 'Cartela de ' + cartela.nome + ' (#' + cartela.id + ')';
   $('btnBingo').textContent = cartela.bingo ? 'BINGO enviado! ✅' : 'BINGO!';
+  $('btnBingo').classList.toggle('cheia', !cartela.bingo && cartela.numeros.length > 0 && cartela.numeros.every(n => sorteados.includes(n)));
 }
 async function toggle(n) {
   const m = cartela.marcados;
@@ -52,6 +53,13 @@ async function carregarSorteio() {
       if (sorteados.length) manteve = false;
       if (cartela) render();
     }
+    const b = await api('bingo_cartelas?bingo=eq.true&select=id,nome,numeros');
+    if (vistos && window.self === window.top) b.filter(x => !vistos.has(x.id)).forEach(x => festa(x.nome + ' gritou BINGO!'));
+    vistos = new Set(b.map(x => x.id));
+    if (cartela) {
+      const meu = await api('bingo_cartelas?id=eq.' + cartela.id + '&select=numeros,marcados');
+      if (meu[0] && meu[0].numeros.join() !== cartela.numeros.join()) { cartela.numeros = meu[0].numeros; cartela.marcados = meu[0].marcados; render(); }
+    }
   } catch (e) { console.error(e); }
 }
 async function abrir(id) {
@@ -70,7 +78,7 @@ $('btnEntrar').onclick = async () => {
 };
 $('btnBingo').onclick = async () => {
   await api('bingo_cartelas?id=eq.' + cartela.id, { method: 'PATCH', body: { bingo: true }, prefer: 'return=minimal' });
-  cartela.bingo = true; render(); alert('BINGO enviado para a organizadora! 🎉');
+  cartela.bingo = true; render(); if (vistos) vistos.add(cartela.id); festa(cartela.nome);
 };
 $('btnManter').onclick = () => { manteve = true; render(); };
 $('btnNova').onclick = async () => {

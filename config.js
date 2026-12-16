@@ -19,3 +19,35 @@ function gerar(qtd) {
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   return pool.slice(0, Math.min(qtd, MAX_NUM)).sort((a, b) => a - b);
 }
+
+/* ── FESTA DO BINGO ── */
+let _ac = null;
+function audioCtx() { try { _ac = _ac || new (window.AudioContext || window.webkitAudioContext)(); if (_ac.state === 'suspended') _ac.resume(); } catch {} return _ac; }
+document.addEventListener('pointerdown', audioCtx, { once: false });
+function musica() {
+  const ac = audioCtx(); if (!ac) return;
+  const notas = [523,659,784,1047,784,1047,1319,1047,1568, 0, 1568,1319,1568,2093];
+  let t = ac.currentTime + 0.05;
+  for (let r = 0; r < 2; r++) notas.forEach(f => {
+    if (f) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.15); }
+    t += 0.13;
+  });
+}
+function festa(texto) {
+  if (document.getElementById('festa')) return;
+  try { navigator.vibrate && navigator.vibrate([300,100,300,100,600,100,300,100,900]); } catch {}
+  musica();
+  const d = document.createElement('div'); d.id = 'festa';
+  d.innerHTML = `<div class="festa-txt">🎉 BINGO! 🎉<small>${texto || ''}</small></div><div class="muted" style="color:#fff">toque para fechar</div>`;
+  const em = ['🎉','🎊','⭐','💖','🥳','✨','🍾','🌸'];
+  for (let i = 0; i < 60; i++) {
+    const s = document.createElement('span'); s.className = 'confete'; s.textContent = em[i % em.length];
+    s.style.left = Math.random() * 100 + 'vw'; s.style.animationDelay = Math.random() * 2 + 's';
+    s.style.fontSize = 20 + Math.random() * 30 + 'px'; d.appendChild(s);
+  }
+  d.onclick = () => d.remove();
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), 12000);
+}
