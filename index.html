@@ -6,13 +6,14 @@
   <button id="btnEntrar">Pegar minha cartela</button>
 </div>
 <div id="jogo" hidden>
+  <div class="topo"><div class="topo-lbl">Último número</div><div class="topo-num" id="ult">—</div><div class="topo-rec" id="recentes"></div></div>
   <div class="muted" id="quem"></div>
   <div class="aviso" id="rodada" hidden><b>Nova rodada!</b> Quer manter esta cartela ou gerar uma nova?<div class="muted" id="rodadaInfo"></div>
     <div class="btns"><button id="btnManter" style="background:#fff;color:#db2777;border:2px solid #db2777">Manter</button><button id="btnNova">Gerar nova</button></div></div>
   <div class="card" id="card"></div>
   <div class="muted">Toque nos números para marcar. Borda verde = já sorteado.</div>
   <button id="btnBingo">BINGO!</button>
-  <h3 style="text-align:center">Último: <span id="ult">—</span></h3>
+  <h3 style="text-align:center">Números sorteados (<span id="qtdS">0</span>)</h3>
   <div class="balls" id="sorteados"></div>
   <p class="muted"><a href="#" id="sair">trocar de cartela</a></p>
 </div></div>
@@ -49,7 +50,11 @@ async function carregarSorteio() {
     if (novos.join() !== sorteados.join()) {
       sorteados = novos;
       $('ult').textContent = sorteados.at(-1) ?? '—';
-      $('sorteados').innerHTML = [...sorteados].reverse().map(n => `<div class="ball on">${n}</div>`).join('');
+      $('qtdS').textContent = sorteados.length;
+      $('recentes').textContent = sorteados.length > 1 ? 'antes: ' + sorteados.slice(-6, -1).reverse().join(' · ') : '';
+      $('sorteados').innerHTML = Array.from({length: MAX_NUM}, (_, i) => i + 1)
+        .map(n => `<div class="ball ${sorteados.includes(n) ? 'on' : ''}">${n}</div>`).join('');
+      const u = $('ult'); u.classList.remove('novo'); void u.offsetWidth; u.classList.add('novo');
       if (sorteados.length) manteve = false;
       if (cartela) render();
     }

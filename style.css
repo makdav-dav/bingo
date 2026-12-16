@@ -29,3 +29,9 @@ button:disabled{opacity:.5}
 .confete{position:absolute;top:-60px;animation:cai 2.5s linear infinite}
 @keyframes cai{to{transform:translateY(110vh) rotate(720deg)}}
 #btnBingo.cheia{animation:treme .2s infinite;background:#16a34a}
+.topo{position:sticky;top:0;z-index:5;background:#db2777;color:#fff;border-radius:14px;padding:6px;text-align:center;margin-bottom:8px;box-shadow:0 4px 10px #0003}
+.topo-lbl{font-size:13px;opacity:.9}
+.topo-num{font-size:48px;font-weight:900;line-height:1}
+.topo-num.novo{animation:pop .6s}
+.topo-rec{font-size:14px;opacity:.9;min-height:18px}
+@keyframes pop{0%{transform:scale(.3)}60%{transform:scale(1.4)}100%{transform:scale(1)}}
