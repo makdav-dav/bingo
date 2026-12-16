@@ -5,14 +5,17 @@
 <div style="display:flex;gap:8px"><input id="manual" type="number" inputmode="numeric" min="1" placeholder="Número que saiu" style="font-size:24px"><button id="btnManual" style="width:auto;margin:0;padding:12px 20px">Lançar</button></div>
 <button id="btnDesfazer" style="background:#f59e0b">↩ Desfazer último lançamento</button>
 <button id="btnSortear" style="background:#fff;color:#db2777;border:2px solid #db2777">Sortear aleatório (backup)</button>
-<h3>Sorteados (<span id="qtd">0</span>)</h3>
+<h3>Sorteados (<span id="qtdS">0</span>)</h3>
 <p class="muted">Toque numa bolinha rosa para remover aquele número.</p>
 <div class="balls" id="painel"></div>
+<h3>Configuração</h3>
+<div style="display:flex;gap:8px;align-items:center"><span style="white-space:nowrap">Números por cartela:</span><input id="qtd" type="number" min="1" max="89"><button id="btnQtd" style="width:auto;margin:0">Salvar</button></div>
+<p class="muted">Vale para cartelas novas. Na nova rodada cada menina escolhe manter ou gerar nova.</p>
 <h3>Minha cartela</h3>
 <iframe src="index.html" style="width:100%;height:900px;border:2px solid #f9a8d4;border-radius:12px;background:#fdf2f8"></iframe>
 <h3>Cartelas</h3>
 <div id="lista"></div>
-<button id="btnZerar" style="background:#6b7280;margin-top:24px">Zerar sorteio (nova rodada)</button>
+<button id="btnZerar" style="background:#6b7280;margin-top:24px">Nova rodada (zerar números lançados)</button>
 <button id="btnApagar" style="background:#991b1b">Apagar TODAS as cartelas</button>
 </div>
 <script src="config.js"></script>
@@ -40,7 +43,7 @@ async function remover(n) {
 $('btnDesfazer').onclick = () => { if (sorteados.length) remover(sorteados.at(-1)); else alert('Nada para desfazer'); };
 $('painel').onclick = e => { const b = e.target.closest('.ball.on'); if (b) remover(parseInt(b.textContent)); };
 $('btnZerar').onclick = async () => {
-  if (!confirm('Zerar números sorteados e marcações?')) return;
+  if (!confirm('Começar nova rodada? Os números lançados e as marcações serão zerados. As meninas poderão manter ou trocar a cartela.')) return;
   await api('bingo_sorteio?numero=gt.0', { method: 'DELETE', prefer: 'return=minimal' });
   await api('bingo_cartelas?id=gt.0', { method: 'PATCH', body: { marcados: [], bingo: false }, prefer: 'return=minimal' });
   atualizar();
@@ -54,16 +57,23 @@ async function atualizar() {
   const s = await api('bingo_sorteio?select=numero&order=created_at.asc');
   sorteados = s.map(x => x.numero);
   $('ult').textContent = sorteados.at(-1) ?? '—';
-  $('qtd').textContent = sorteados.length;
+  $('qtdS').textContent = sorteados.length;
   $('painel').innerHTML = Array.from({length: MAX_NUM}, (_, i) => i + 1)
     .map(n => `<div class="ball ${sorteados.includes(n) ? 'on' : ''}">${n}</div>`).join('');
   const c = await api('bingo_cartelas?select=*&order=id.asc');
   c.forEach(x => x.acertos = x.numeros.filter(n => sorteados.includes(n)).length);
   c.sort((a, b) => b.bingo - a.bingo || b.acertos - a.acertos);
   $('lista').innerHTML = c.map(x => {
-    const cheia = x.acertos === 24;
-    return `<div class="row ${cheia || x.bingo ? 'win' : ''}"><span>#${x.id} ${x.nome} ${x.bingo ? '🔔 GRITOU BINGO' : ''}</span><span>${x.acertos}/24 ${cheia ? '✅ CHEIA' : ''}</span></div>`;
+    const tot = x.numeros.length, cheia = x.acertos === tot;
+    return `<div class="row ${cheia || x.bingo ? 'win' : ''}"><span>#${x.id} ${x.nome} ${x.bingo ? '🔔 GRITOU BINGO' : ''}</span><span>${x.acertos}/${tot} ${cheia ? '✅ CHEIA' : ''}</span></div>`;
   }).join('') || '<p class="muted">Nenhuma cartela ainda</p>';
 }
+$('btnQtd').onclick = async () => {
+  const q = parseInt($('qtd').value);
+  if (!q || q < 1 || q > MAX_NUM) return alert('Entre 1 e ' + MAX_NUM);
+  await api('bingo_config', { method: 'POST', body: { id: 1, qtd: q }, prefer: 'resolution=merge-duplicates,return=minimal' });
+  alert('Salvo: ' + q + ' números por cartela');
+};
+getQtd().then(q => $('qtd').value = q);
 atualizar(); setInterval(atualizar, 4000);
 </script></body></html>

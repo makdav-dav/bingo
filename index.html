@@ -7,6 +7,8 @@
 </div>
 <div id="jogo" hidden>
   <div class="muted" id="quem"></div>
+  <div class="aviso" id="rodada" hidden><b>Nova rodada!</b> Quer manter esta cartela ou gerar uma nova?<div class="muted" id="rodadaInfo"></div>
+    <div class="btns"><button id="btnManter" style="background:#fff;color:#db2777;border:2px solid #db2777">Manter</button><button id="btnNova">Gerar nova</button></div></div>
   <div class="card" id="card"></div>
   <div class="muted">Toque nos números para marcar. Borda verde = já sorteado.</div>
   <button id="btnBingo">BINGO!</button>
@@ -17,25 +19,18 @@
 <script src="config.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-let cartela = null, sorteados = [];
-function gerar() {
-  const pool = Array.from({length: MAX_NUM}, (_, i) => i + 1);
-  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-  return pool.slice(0, 24).sort((a, b) => a - b);
-}
+let cartela = null, sorteados = [], qtd = 24, manteve = false;
 function render() {
   const c = $('card'); c.innerHTML = '';
-  'BINGO'.split('').forEach(l => c.insertAdjacentHTML('beforeend', `<div class="head">${l}</div>`));
-  const nums = [...cartela.numeros]; nums.splice(12, 0, 0);
-  nums.forEach(n => {
+  cartela.numeros.forEach(n => {
     const d = document.createElement('div');
-    if (n === 0) { d.className = 'cell free mark'; d.textContent = '★'; }
-    else {
-      d.className = 'cell' + (cartela.marcados.includes(n) ? ' mark' : '') + (sorteados.includes(n) ? ' drawn' : '');
-      d.textContent = n; d.onclick = () => toggle(n);
-    }
+    d.className = 'cell' + (cartela.marcados.includes(n) ? ' mark' : '') + (sorteados.includes(n) ? ' drawn' : '');
+    d.textContent = n; d.onclick = () => toggle(n);
     c.appendChild(d);
   });
+  const nova = sorteados.length === 0 && !manteve;
+  $('rodada').hidden = !nova;
+  $('rodadaInfo').textContent = cartela.numeros.length !== qtd ? `(Esta rodada é com ${qtd} números; sua cartela tem ${cartela.numeros.length}.)` : '';
   $('quem').textContent = 'Cartela de ' + cartela.nome + ' (#' + cartela.id + ')';
   $('btnBingo').textContent = cartela.bingo ? 'BINGO enviado! ✅' : 'BINGO!';
 }
@@ -49,10 +44,12 @@ async function carregarSorteio() {
   try {
     const r = await api('bingo_sorteio?select=numero&order=created_at.asc');
     const novos = r.map(x => x.numero);
+    const q = await getQtd(); if (q !== qtd) { qtd = q; if (cartela) render(); }
     if (novos.join() !== sorteados.join()) {
       sorteados = novos;
       $('ult').textContent = sorteados.at(-1) ?? '—';
       $('sorteados').innerHTML = [...sorteados].reverse().map(n => `<div class="ball on">${n}</div>`).join('');
+      if (sorteados.length) manteve = false;
       if (cartela) render();
     }
   } catch (e) { console.error(e); }
@@ -66,14 +63,21 @@ $('btnEntrar').onclick = async () => {
   const nome = $('nome').value.trim(); if (!nome) return alert('Digite seu nome');
   $('btnEntrar').disabled = true;
   try {
-    const r = await api('bingo_cartelas', { method: 'POST', body: { nome, numeros: gerar() } });
-    localStorage.setItem('bingo_id', r[0].id); await abrir(r[0].id);
+    const r = await api('bingo_cartelas', { method: 'POST', body: { nome, numeros: gerar(await getQtd()) } });
+    manteve = true; localStorage.setItem('bingo_id', r[0].id); await abrir(r[0].id);
   } catch (e) { alert('Erro: ' + e.message); }
   $('btnEntrar').disabled = false;
 };
 $('btnBingo').onclick = async () => {
   await api('bingo_cartelas?id=eq.' + cartela.id, { method: 'PATCH', body: { bingo: true }, prefer: 'return=minimal' });
   cartela.bingo = true; render(); alert('BINGO enviado para a organizadora! 🎉');
+};
+$('btnManter').onclick = () => { manteve = true; render(); };
+$('btnNova').onclick = async () => {
+  if (sorteados.length) return alert('A rodada já começou, não dá para trocar agora.');
+  const numeros = gerar(qtd);
+  await api('bingo_cartelas?id=eq.' + cartela.id, { method: 'PATCH', body: { numeros, marcados: [], bingo: false }, prefer: 'return=minimal' });
+  cartela.numeros = numeros; cartela.marcados = []; cartela.bingo = false; manteve = true; render();
 };
 $('sair').onclick = e => { e.preventDefault(); if (confirm('Sair desta cartela?')) { localStorage.removeItem('bingo_id'); location.reload(); } };
 (async () => {
