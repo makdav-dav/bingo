@@ -37,3 +37,7 @@ button:disabled{opacity:.5}
 @keyframes pop{0%{transform:scale(.3)}60%{transform:scale(1.4)}100%{transform:scale(1)}}
 .cell.nao{animation:nao .4s;background:#fee2e2}
 @keyframes nao{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+.festa-btns{display:flex;flex-direction:column;gap:8px;width:90%;max-width:420px;z-index:2}
+.festa-btns button{font-size:20px;padding:16px;border:3px solid #000}
+.vencedoras{background:#fef3c7;border:2px solid #f59e0b;border-radius:12px;padding:8px;text-align:center;margin:8px 0;font-weight:700}

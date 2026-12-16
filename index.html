@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bingo</title><link rel="stylesheet" href="style.css?v=1797462512"></head><body><div class="box">
+<title>Bingo</title><link rel="stylesheet" href="style.css?v=1797463442"></head><body><div class="box">
 <h1>🎉 BINGO 🎉</h1>
 <div id="entrar">
   <input id="nome" placeholder="Seu nome" autocomplete="off">
@@ -7,6 +7,7 @@
 </div>
 <div id="jogo" hidden>
   <div class="topo"><div class="topo-lbl">Último número</div><div class="topo-num" id="ult">—</div><div class="topo-rec" id="recentes"></div></div>
+  <div class="vencedoras" id="vencedoras" hidden></div>
   <div class="muted" id="quem"></div>
   <div class="aviso" id="rodada" hidden><b>Nova rodada!</b> Quer manter esta cartela ou gerar uma nova?<div class="muted" id="rodadaInfo"></div>
     <div class="btns"><button id="btnManter" style="background:#fff;color:#db2777;border:2px solid #db2777">Manter</button><button id="btnNova">Gerar nova</button></div></div>
@@ -17,7 +18,7 @@
   <div class="balls" id="sorteados"></div>
   <p class="muted"><a href="#" id="sair">trocar de cartela</a></p>
 </div></div>
-<script src="config.js?v=1797462512"></script>
+<script src="config.js?v=1797463442"></script>
 <script>
 const $ = id => document.getElementById(id);
 let cartela = null, sorteados = [], qtd = 24, manteve = false, vistos = null;
@@ -67,7 +68,10 @@ async function carregarSorteio() {
       if (sorteados.length) manteve = false;
       if (cartela) render();
     }
-    const b = await api('bingo_cartelas?bingo=eq.true&select=id,nome,numeros');
+    const b = await api('bingo_cartelas?bingo=eq.true&select=id,nome,numeros,bingo');
+    const rk = ranking(b, sorteados);
+    $('vencedoras').hidden = !rk.length;
+    $('vencedoras').innerHTML = '🏆 ' + rk.map(x => x.lugar + 'º ' + x.nome).join(' · ') + '<br>Valendo o próximo bingo! 🎯';
     if (vistos && window.self === window.top) b.filter(x => !vistos.has(x.id)).forEach(x => festa(x.nome + ' gritou BINGO!'));
     vistos = new Set(b.map(x => x.id));
     if (cartela) {

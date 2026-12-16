@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bingo Admin</title><link rel="stylesheet" href="style.css?v=1797462512"></head><body><div class="box" id="tudo" style="visibility:hidden">
+<title>Bingo Admin</title><link rel="stylesheet" href="style.css?v=1797463442"></head><body><div class="box" id="tudo" style="visibility:hidden">
 <h1>Bingo — Organizadora</h1>
 <div class="last" id="ult">—</div>
 <div style="display:flex;gap:8px"><input id="manual" type="number" inputmode="numeric" min="1" placeholder="Número que saiu" style="font-size:24px"><button id="btnManual" style="width:auto;margin:0;padding:12px 20px">Lançar</button></div>
@@ -14,11 +14,12 @@
 <h3>Minha cartela</h3>
 <iframe src="index.html" style="width:100%;height:900px;border:2px solid #f9a8d4;border-radius:12px;background:#fdf2f8"></iframe>
 <h3>Cartelas</h3>
+<div class="vencedoras" id="vencedoras" hidden></div>
 <div id="lista"></div>
 <button id="btnZerar" style="background:#6b7280;margin-top:24px">Nova rodada (zerar números lançados)</button>
 <button id="btnApagar" style="background:#991b1b">Apagar TODAS as cartelas</button>
 </div>
-<script src="config.js?v=1797462512"></script>
+<script src="config.js?v=1797463442"></script>
 <script>
 const $ = id => document.getElementById(id);
 const SENHA_HASH = '4a5e91b207728b45f68bc788ad4b5bac98aed50608f40ad8ff3ce6f57d6e42b2';
@@ -54,12 +55,13 @@ async function remover(n) {
 }
 $('btnDesfazer').onclick = () => { if (sorteados.length) remover(sorteados.at(-1)); else alert('Nada para desfazer'); };
 $('painel').onclick = e => { const b = e.target.closest('.ball.on'); if (b) remover(parseInt(b.textContent)); };
-$('btnZerar').onclick = async () => {
-  if (!confirm('Começar nova rodada? Os números lançados e as marcações serão zerados. As meninas poderão manter ou trocar a cartela.')) return;
+async function novaRodada(perguntar = true) {
+  if (perguntar && !confirm('Começar nova rodada? Os números lançados e as marcações serão zerados. As meninas poderão manter ou trocar a cartela.')) return;
   await api('bingo_sorteio?numero=gt.0', { method: 'DELETE', prefer: 'return=minimal' });
   await api('bingo_cartelas?id=gt.0', { method: 'PATCH', body: { marcados: [], bingo: false }, prefer: 'return=minimal' });
   atualizar();
-};
+}
+$('btnZerar').onclick = () => novaRodada();
 $('btnApagar').onclick = async () => {
   if (!confirm('Apagar todas as cartelas? As meninas vão precisar pegar novas.')) return;
   await api('bingo_cartelas?id=gt.0', { method: 'DELETE', prefer: 'return=minimal' });
@@ -75,9 +77,15 @@ async function atualizar() {
   const c = await api('bingo_cartelas?select=*&order=id.asc');
   c.forEach(x => x.acertos = x.numeros.filter(n => sorteados.includes(n)).length);
   const gr = c.filter(x => x.bingo);
-  if (vistos) gr.filter(x => !vistos.has(x.id)).forEach(x => festa(x.nome + ' gritou BINGO!'));
+  if (vistos) gr.filter(x => !vistos.has(x.id)).forEach(x => festa(x.nome + ' gritou BINGO!', [
+    { label: '▶ Continuar até o próximo bingo', cor: '#bbf7d0', fn: () => {} },
+    { label: '🔄 Nova rodada', cor: '#fff', fn: () => novaRodada() }
+  ]));
   vistos = new Set(gr.map(x => x.id));
   c.sort((a, b) => b.bingo - a.bingo || b.acertos - a.acertos);
+  const rk = ranking(c, sorteados);
+  $('vencedoras').hidden = !rk.length;
+  $('vencedoras').innerHTML = '🏆 ' + rk.map(x => x.lugar + 'º ' + x.nome).join(' · ') + '<div class="muted">O jogo continua valendo o próximo bingo. Use "Nova rodada" para recomeçar.</div>';
   $('lista').innerHTML = c.map(x => {
     const tot = x.numeros.length, cheia = x.acertos === tot;
     return `<div class="row ${cheia || x.bingo ? 'win' : ''}"><span>#${x.id} ${x.nome} ${x.bingo ? '🔔 GRITOU BINGO' : ''}</span><span>${x.acertos}/${tot} ${cheia ? '✅ CHEIA' : ''}</span></div>`;

@@ -35,19 +35,28 @@ function musica() {
     t += 0.13;
   });
 }
-function festa(texto) {
+function festa(texto, acoes) {
   if (document.getElementById('festa')) return;
   try { navigator.vibrate && navigator.vibrate([300,100,300,100,600,100,300,100,900]); } catch {}
   musica();
   const d = document.createElement('div'); d.id = 'festa';
-  d.innerHTML = `<div class="festa-txt">🎉 BINGO! 🎉<small>${texto || ''}</small></div><div class="muted" style="color:#fff">toque para fechar</div>`;
+  d.innerHTML = `<div class="festa-txt">🎉 BINGO! 🎉<small>${texto || ''}</small></div><div class="muted" style="color:#fff">${acoes ? '' : 'toque para fechar'}</div><div class="festa-btns"></div>`;
+  (acoes || []).forEach(a => { const b = document.createElement('button'); b.textContent = a.label; b.style.background = a.cor || '#fff'; b.style.color = '#3b0a2a';
+    b.onclick = ev => { ev.stopPropagation(); d.remove(); a.fn(); }; d.querySelector('.festa-btns').appendChild(b); });
   const em = ['🎉','🎊','⭐','💖','🥳','✨','🍾','🌸'];
   for (let i = 0; i < 60; i++) {
     const s = document.createElement('span'); s.className = 'confete'; s.textContent = em[i % em.length];
     s.style.left = Math.random() * 100 + 'vw'; s.style.animationDelay = Math.random() * 2 + 's';
     s.style.fontSize = 20 + Math.random() * 30 + 'px'; d.appendChild(s);
   }
-  d.onclick = () => d.remove();
+  if (!acoes) { d.onclick = () => d.remove(); setTimeout(() => d.remove(), 12000); }
   document.body.appendChild(d);
-  setTimeout(() => d.remove(), 12000);
+}
+
+/* ordem de quem bateu: rodada em que a cartela completou */
+function ranking(cartelas, sorteados) {
+  const pos = n => sorteados.indexOf(n);
+  return cartelas.filter(c => c.bingo).map(c => ({ ...c, quando: Math.max(...c.numeros.map(pos)) }))
+    .sort((a, b) => a.quando - b.quando)
+    .map((c, i, arr) => ({ ...c, lugar: arr.findIndex(x => x.quando === c.quando) + 1 }));
 }
